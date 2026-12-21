@@ -7,7 +7,7 @@ Structure du code, données Firebase et commandes : @README.md
 _Mis à jour le 21 décembre 2026._
 
 - **En ligne :** https://sebastiencandau.github.io/bambol/
-- **Fait :** comptes organisateurs, votes Condorcet par lien unique, module Fête (date, lieu, invités, repas, courses, budget, extras), jeux à plusieurs (la Pyramide, le Purple, le PMU, le Palmier avec son téléphone dessiné sur le 6).
+- **Fait :** comptes organisateurs, votes Condorcet par lien unique, module Fête (date, lieu, invités, repas, courses, budget, extras), jeux à plusieurs (la Pyramide, le Purple, le PMU). Le Palmier, avec son téléphone dessiné sur le 6, est derrière le drapeau `palm`.
 - **Validé** par Seb sur un cas réel : la fête et son budget. Le PMU essayé à deux téléphones. Les jeux restent à essayer à une vraie tablée.
 
 ## Le produit

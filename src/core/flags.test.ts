@@ -1,13 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { type Flag, tableFlagged } from './flags';
 
-// Aucun drapeau n'existe en permanence : on teste avec un nom quelconque.
-const flag = 'essai' as Flag;
+const flag: Flag = 'palm';
 
 describe('drapeaux d\'une table', () => {
   it('suivent ceux de l\'hôte à la création', () => {
-    expect(tableFlagged({ flags: 'autre,essai' }, flag)).toBe(true);
-    expect(tableFlagged({ flags: 'essai-bis' }, flag)).toBe(false);
+    expect(tableFlagged({ flags: 'autre,palm' }, flag)).toBe(true);
+    expect(tableFlagged({ flags: 'palm-bis' }, flag)).toBe(false);
   });
 
   it('une table sans drapeaux, ou d\'avant leur arrivée, n\'en a aucun', () => {

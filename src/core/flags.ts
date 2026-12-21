@@ -6,7 +6,7 @@
  * Sortir une fonction pour tout le monde : retirer son entrée ici, puis les tests qui la citent.
  */
 export const FLAGS = {
-  // nom: 'ce que ça cache, en une ligne',
+  palm: 'Le Palmier, encore en rodage',
 } as const satisfies Record<string, string>;
 
 export type Flag = keyof typeof FLAGS;

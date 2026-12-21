@@ -38,6 +38,7 @@ const UNIT: Choice = { key: 'unit', title: 'On joue', options: [{ value: 'sip', 
 
 export const GAMES: Record<Kind, GameInfo> = {
   palm: {
+    flag: 'palm',
     title: 'Le Palmier',
     pitch: 'Pioche une carte dans le cercle : cascade, je n\'ai jamais, règle inventée… Le dernier roi boit le verre du milieu.',
     players: { min: palm.MIN_PLAYERS, max: palm.MAX_PLAYERS },
