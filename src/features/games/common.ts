@@ -27,7 +27,7 @@ export interface GameRules<Game extends BaseGame, Settings> {
   /** Ce que tout le monde peut voir. Rien de caché ne doit y figurer. */
   viewOf(game: Game): BaseView;
   /** Mains à montrer en privé à chaque joueur, seulement pendant les écrans où il peut les voir. */
-  handsOf?(game: Game): Record<string, number[]> | undefined;
+  handsOf?(game: Game): Record<string, number[] | string> | undefined;
   /** Arrête la partie avant la fin, pour les jeux qui le permettent. */
   end?(game: Game): Game;
 }

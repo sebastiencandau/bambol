@@ -7,7 +7,7 @@ Structure du code, données Firebase et commandes : @README.md
 _Mis à jour le 21 décembre 2026._
 
 - **En ligne :** https://sebastiencandau.github.io/bambol/
-- **Fait :** comptes organisateurs, votes Condorcet par lien unique, module Fête (date, lieu, invités, repas, courses, budget, extras), jeux à plusieurs (la Pyramide, le Purple, le PMU, le Palmier en premier jet).
+- **Fait :** comptes organisateurs, votes Condorcet par lien unique, module Fête (date, lieu, invités, repas, courses, budget, extras), jeux à plusieurs (la Pyramide, le Purple, le PMU, le Palmier avec son téléphone dessiné sur le 6).
 - **Validé** par Seb sur un cas réel : la fête et son budget. Le PMU essayé à deux téléphones. Les jeux restent à essayer à une vraie tablée.
 
 ## Le produit
@@ -43,7 +43,7 @@ _Mis à jour le 21 décembre 2026._
 
 **Organisation**
 - Un module = un dossier dans `features/`, avec ses routes. Ce qui sert à plusieurs modules va dans `shared/`.
-- **Calculs dans des fichiers `.ts` purs et testés**, sans Vue ni Firebase : `condorcet.ts`, `budget.ts`, `steps.ts`, `shopping.ts`, `pyramid.ts`, `purple.ts`, `race.ts`, `track.ts`, `palm.ts`. Un composant affiche, il ne calcule pas.
+- **Calculs dans des fichiers `.ts` purs et testés**, sans Vue ni Firebase : `condorcet.ts`, `budget.ts`, `steps.ts`, `shopping.ts`, `pyramid.ts`, `purple.ts`, `race.ts`, `track.ts`, `palm.ts`, `sketch.ts`. Un composant affiche, il ne calcule pas.
 - **Firebase uniquement dans** `*.service.ts`, `account.ts` et `core/`. Jamais d'import `firebase/*` dans un composant.
 - Dans une fête, les rubriques utilisent `useParty()` (`context.ts`) : elles lisent `party` et `budget`, et écrivent avec `save({ 'guests/abc/paid': true })`.
 - **Jeux :** les règles sont des fonctions pures (`GameRules` dans `common.ts`) qui tournent sur le téléphone de l'hôte (`useHost.ts`). Les joueurs envoient des coups et n'affichent que `viewOf`, sans calculer. Un écran = un fichier dans `phases/`.
@@ -89,6 +89,9 @@ _Mis à jour le 21 décembre 2026._
 | PMU : moyenne de l'écurie, sans les absents | Un cheval populaire n'est pas avantagé, un téléphone en veille ne pénalise personne. |
 | Palmier : les quatre rois restent dans le paquet, quelle que soit sa taille | Sans eux, pas de verre du milieu ni de fin. |
 | Palmier : l'app ne compte que les gorgées qu'elle voit (cartes, votes) | Cascade et règles inventées se jouent à table : le score est un repère, pas un arbitre. |
+| Palmier, dessin : un dessin tient dans un coup (grille de 90, 2 caractères par point), l'encre est limitée | Pas de stockage à part ni de règle de plus. Ce qu'on voit en dessinant est exactement ce qui part. |
+| Palmier, dessin : 5 dessinateurs au plus, 45 s chacun, la feuille part même blanche | Une chaîne trop longue fait décrocher la table. Un absent ne bloque personne. |
+| Palmier, dessin : celui qui devine juge s'il avait bon | Il ne boit dans aucun cas, il n'a pas d'intérêt à tricher. À deux joueurs, le 6 reste « main au ciel ». |
 | Les jeux se jouent sans télé | Tout s'affiche sur chaque téléphone. Ouvrir le lien sans prénom sert à regarder. |
 | Table supprimée quand l'hôte quitte les scores, pas dès la fin de la partie | Il doit pouvoir rejouer, et un téléphone en veille recevoir les scores. Si l'onglet a été fermé, la page Jeux nettoie à la visite suivante. |
 | Nom du site et retour (`BackLink`) sur toutes les pages, sauf pendant une partie | Un appui à côté ferait sortir, et si c'est l'hôte, toute la table se fige. Le retour mène au menu du dessus, pas à la page précédente : un lien partagé s'ouvre sans historique. |
@@ -151,7 +154,7 @@ Rien n'est décidé. Dans l'ordre conseillé :
 4. **Démarchage :** demandes de devis prêtes à envoyer, comparaison au prix par personne.
 5. **Documents :** devis signés, factures.
 6. **Paiement :** d'abord un lien de cagnotte, un prestataire intégré seulement si c'est réclamé.
-7. **Jeux :** épreuves du Palmier, une PR chacune, sur le modèle du sprint (dessin pour le 8, phrase à trous « limite » pour le 9 avec nos propres phrases, culture pour le 10, agilité pour le 6, logique pour le 7). Nouvelles épreuves du PMU (dopage : boire pour un boost, coup bas : ralentir un autre), rattacher une table à une fête, points et défis. Pour la Pyramide, un plafond de pénalités par carte si un joueur se fait acharner dessus.
+7. **Jeux :** épreuves du Palmier, une PR chacune, sur le modèle du sprint (phrase à trous « limite » pour le 9 avec nos propres phrases, culture pour le 10, agilité et logique pour le 7 et le 8). Nouvelles épreuves du PMU (dopage : boire pour un boost, coup bas : ralentir un autre), rattacher une table à une fête, points et défis. Pour la Pyramide, un plafond de pénalités par carte si un joueur se fait acharner dessus.
 
 Côté style : révélation du podium, affiche du résultat à partager, thème par fête.
 

@@ -61,3 +61,29 @@ export const EITHER: [string, string][] = [
   ['Avoir toujours raison', 'Avoir le dernier mot'],
   ['Superpouvoir : voler', 'Superpouvoir : être invisible'],
 ];
+
+/** Idées de phrases pour le téléphone dessiné, si le piocheur sèche. */
+export const SKETCH = [
+  'Un pingouin qui fait du ski nautique',
+  'Ma grand-mère en boîte de nuit',
+  'Un cactus qui fait un câlin',
+  'Le père Noël coincé dans la cheminée',
+  'Un chat qui pilote un avion',
+  'La tour Eiffel à la plage',
+  'Un vampire chez le dentiste',
+  'Une pizza qui part en vacances',
+  'Un escargot qui gagne une course',
+  'Un fantôme qui fait sa lessive',
+  'Une licorne qui fait du karaoké',
+  'Un dinosaure au supermarché',
+  'Un robot amoureux d\'un grille-pain',
+  'Un requin qui a peur de l\'eau',
+  'La gueule de bois du lendemain',
+  'Un mariage sous la pluie',
+  'Une vache sur une trottinette',
+  'Le dernier métro un samedi soir',
+  'Un pirate qui a perdu sa carte',
+  'Un ours qui fait la vaisselle',
+  'Un astronaute qui a oublié ses clés',
+  'Un barbecue qui tourne mal',
+];

@@ -6,7 +6,7 @@ import GameScreen from '../../components/GameScreen.vue';
 import PlayerBadges from '../../components/PlayerBadges.vue';
 import PlayingCard from '../../components/PlayingCard.vue';
 import { nameIn, penalty, scoreOf } from '../../wording';
-import { GIVE, kindOf, RULE_LENGTH } from '../palm';
+import { GIVE, RULE_LENGTH } from '../palm';
 import TableMemo from '../TableMemo.vue';
 import { ruleOf } from '../wording';
 import type { PhaseEmits, PhaseProps } from './props';
@@ -16,8 +16,8 @@ const emit = defineEmits<PhaseEmits>();
 
 const name = computed(() => nameIn(props.view));
 const mine = computed(() => props.view.current === props.me);
-const kind = computed(() => kindOf(props.view.card!));
-const rule = computed(() => ruleOf(props.view.card!, props.view.kings, props.view.cup, props.view.settings.unit));
+const kind = computed(() => props.view.kind!);
+const rule = computed(() => ruleOf(props.view.card!, props.view.kings, props.view.cup, props.view.settings.unit, kind.value));
 const options = computed(() => props.view.prompt?.split(' ou ') ?? []);
 
 const { tap } = useTapGuard();
