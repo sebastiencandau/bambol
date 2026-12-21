@@ -1,6 +1,8 @@
 import { type Component, defineAsyncComponent } from 'vue';
 import type { GameRules } from './common';
 import type { Kind, Settings } from './game.service';
+import * as palm from './palm/palm';
+import PalmGuide from './palm/PalmGuide.vue';
 import * as purple from './purple/purple';
 import PurpleFact from './purple/PurpleFact.vue';
 import PurpleGuide from './purple/PurpleGuide.vue';
@@ -33,6 +35,21 @@ export interface GameInfo {
 const UNIT: Choice = { key: 'unit', title: 'On joue', options: [{ value: 'sip', label: 'des gorgées' }, { value: 'point', label: 'des points' }] };
 
 export const GAMES: Record<Kind, GameInfo> = {
+  palm: {
+    title: 'Le Palmier',
+    pitch: 'Pioche une carte dans le cercle : cascade, je n\'ai jamais, règle inventée… Le dernier roi boit le verre du milieu.',
+    players: { min: palm.MIN_PLAYERS, max: palm.MAX_PLAYERS },
+    defaults: { cards: 32, unit: 'sip' },
+    choices: [
+      { key: 'cards', title: 'Cartes', options: [{ value: 20, label: '20' }, { value: 32, label: '32' }, { value: 52, label: 'Tout le paquet' }] },
+      UNIT,
+    ],
+    hint: (settings: palm.Settings) => `Compte environ ${Math.round(settings.cards * 1.2)} minutes. Les quatre rois sont toujours dans le cercle.`,
+    rules: palm.palm,
+    table: defineAsyncComponent(() => import('./palm/PalmTable.vue')),
+    guide: PalmGuide,
+  },
+
   race: {
     title: 'Le PMU',
     pitch: 'Mise tes gorgées sur un cheval, puis fais-le gagner avec ton pouce.',

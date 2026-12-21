@@ -261,7 +261,7 @@
           ".validate": "newData.val() === auth.uid"
         },
         "kind": {
-          ".validate": "newData.isString() && newData.val().matches(/^(pyramid|purple|race)$/)"
+          ".validate": "newData.isString() && newData.val().matches(/^(pyramid|purple|race|palm)$/)"
         },
         "settings": {
           ".validate": "newData.isString() && newData.val().length <= 500"
