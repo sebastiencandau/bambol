@@ -89,7 +89,7 @@ _Mis à jour le 21 décembre 2026._
 | PMU : moyenne de l'écurie, sans les absents | Un cheval populaire n'est pas avantagé, un téléphone en veille ne pénalise personne. |
 | Palmier : les quatre rois restent dans le paquet, quelle que soit sa taille | Sans eux, pas de verre du milieu ni de fin. |
 | Palmier : l'app ne compte que les gorgées qu'elle voit (cartes, votes) | Cascade et règles inventées se jouent à table : le score est un repère, pas un arbitre. |
-| Palmier, dessin : un dessin tient dans un coup (grille de 90, 2 caractères par point), l'encre est limitée | Pas de stockage à part ni de règle de plus. Ce qu'on voit en dessinant est exactement ce qui part. |
+| Palmier, dessin : un dessin tient dans un coup (grille de 90, 2 caractères par point, 4 par trait pour sa couleur et sa taille), l'encre est limitée. La gomme repeint en papier | Pas de stockage à part ni de règle de plus. Ce qu'on voit en dessinant est exactement ce qui part. |
 | Palmier, dessin : 5 dessinateurs au plus, 45 s chacun, la feuille part même blanche | Une chaîne trop longue fait décrocher la table. Un absent ne bloque personne. |
 | Palmier, dessin : celui qui devine juge s'il avait bon | Il ne boit dans aucun cas, il n'a pas d'intérêt à tricher. À deux joueurs, le 6 reste « main au ciel ». |
 | Les jeux se jouent sans télé | Tout s'affiche sur chaque téléphone. Ouvrir le lien sans prénom sert à regarder. |
@@ -114,6 +114,8 @@ _Mis à jour le 21 décembre 2026._
 - `onValue` peut répondre immédiatement depuis son cache : mettre `{ immediate: true }` sur les `watch` qui en dépendent.
 
 **Interface**
+- Un téléphone resté ouvert pendant une mise en ligne garde l'ancien code : un nouvel écran de jeu lui est inconnu. `GameTable` propose alors de recharger.
+- Les champs gardent un fond blanc : leur texte est toujours `$ink`, même sur un écran sombre.
 - Pendant un suspense, rien à l'écran ne doit différer entre gagné et perdu, même un texte secondaire.
 - Un double appui tombe sur l'écran suivant : `useTapGuard()` ignore les appuis pendant 350 ms.
 - Comparer les heures avec `now()` de `game.service.ts`, pas `Date.now()` : les téléphones ne sont pas à la même heure.

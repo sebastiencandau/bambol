@@ -119,7 +119,7 @@ describe('partie complète', () => {
 
 describe('téléphone dessiné', () => {
   const T = SKETCH_SECONDS * 1000;
-  const drawing = encode([[[1, 2], [3, 4]]]);
+  const drawing = encode([{ rgb: [80, 10, 10], size: 3, points: [[1, 2], [3, 4]] }]);
 
   it('à deux, le 6 garde sa règle classique', () => {
     const game = on(5, {}, 2);

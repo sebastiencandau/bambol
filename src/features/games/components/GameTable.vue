@@ -44,6 +44,9 @@ watch(() => props.withHand && playing.value, (visible, _, onCleanup) => {
   if (visible) onCleanup(watchMyHand(props.id, value => (secret.value = value)));
 }, { immediate: true });
 
+// Un téléphone resté ouvert pendant une mise en ligne ne connaît pas les nouveaux écrans.
+const reload = () => location.reload();
+
 async function play(value: string) {
   const { step } = props.view;
   buzz(15);
@@ -55,7 +58,13 @@ async function play(value: string) {
 <template>
   <div class="table" :class="tone ?? tones?.[view.phase]">
     <div class="backdrop" />
+    <div v-if="!screens[view.phase]" class="stale">
+      <h2>Bambol a été mis à jour</h2>
+      <p>Ton téléphone a encore l'ancienne version du jeu.</p>
+      <button class="btn" @click="reload">Recharger la page</button>
+    </div>
     <component
+      v-else
       :is="screens[view.phase]"
       :key="view.phase === lasting ? lasting : view.step"
       :view="view"
@@ -96,6 +105,7 @@ async function play(value: string) {
 
 .backdrop { position: fixed; inset: 0; z-index: -1; background: var(--ground); transition: background-color 0.25s; }
 .after { margin: 0; text-align: center; }
+.stale { display: grid; flex: 1; place-content: center; gap: 14px; text-align: center; h2, p { margin: 0; } }
 .warning { margin: 0; font-weight: 700; text-align: center; }
 
 // Les boutons restent lisibles sur le fond sombre des accusations.
