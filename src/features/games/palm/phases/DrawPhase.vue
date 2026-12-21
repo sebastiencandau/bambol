@@ -22,12 +22,13 @@ const pick = (slot?: number) => tap(() => emit('play', slot === undefined ? 'slo
 const recap = computed(() => {
   const { last, settings } = props.view;
   if (!last) return '';
-  const { title } = ruleOf(last.card, 0, 0, settings.unit);
+  const { title } = ruleOf(last.card, 0, 0, settings.unit, last.kind);
   const who = (id: string) => (id === props.me ? 'toi' : name.value(id));
   const drinks = Object.entries(last.drinks).filter(([, count]) => count);
   const said = last.answer !== undefined && last.prompt ? ` Sa réponse : ${last.prompt.split(' ou ')[last.answer]}.` : '';
   const what = drinks.length ? listOf(drinks.map(([id, count]) => `${who(id)} ${penalty(count, settings.unit)}`)) : 'personne ne boit';
-  return `${name.value(last.by)} a pioché ${cardName(valueOf(last.card))} (${title.replace(/ !$|…$/, '')}) : ${what}.${said}`;
+  const verdict = last.found === undefined ? '' : last.found ? ' Trouvé !' : ' Raté !';
+  return `${name.value(last.by)} a pioché ${cardName(valueOf(last.card))} (${title.replace(/ !$|…$/, '')}) : ${what}.${said}${verdict}`;
 });
 
 onMounted(() => { if (mine.value) buzz([60, 40, 60]); });

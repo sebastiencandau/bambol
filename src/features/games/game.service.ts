@@ -64,9 +64,9 @@ export const watchTable = (id: string, next: (table: Table | null) => void) =>
 export const watchPlayers = (id: string, next: (players: Player[]) => void) =>
   watch(`gamePlayers/${id}`, value => Object.entries((value ?? {}) as Record<string, string>).map(([id, name]) => ({ id, name })), next);
 
-/** Ma main. N'existe que pendant les quelques secondes où on la mémorise. */
-export const watchMyHand = (id: string, next: (hand: number[]) => void) =>
-  watch(`gameHands/${id}/${uid()}`, (value?: string) => value?.split(',').map(Number) ?? [], next);
+/** Ma main, ou ce que je dois redessiner. N'existe que pendant l'écran où je peux la voir. */
+export const watchMyHand = (id: string, next: (hand: string) => void) =>
+  watch(`gameHands/${id}/${uid()}`, (value?: string) => value ?? '', next);
 
 /** Mon coup pour cet écran, retrouvé après un rechargement. */
 export const watchMyMove = (id: string, step: number, next: (move: string | undefined) => void) =>
@@ -112,7 +112,7 @@ export const publish = <Game extends BaseGame>(id: string, game: Game, rules: Ga
     [`games/${id}/step`]: String(game.step),
     [`games/${id}/state`]: JSON.stringify(rules.viewOf(game)),
     [`gameSecrets/${id}`]: JSON.stringify(game),
-    [`gameHands/${id}`]: hands ? Object.fromEntries(Object.entries(hands).map(([player, hand]) => [player, hand.join(',')])) : null,
+    [`gameHands/${id}`]: hands ? Object.fromEntries(Object.entries(hands).map(([player, hand]) => [player, typeof hand === 'string' ? hand : hand.join(',')])) : null,
   });
 };
 

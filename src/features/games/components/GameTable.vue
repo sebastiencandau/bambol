@@ -37,10 +37,11 @@ watch(() => props.view.step, (step, _, onCleanup) => {
   if (playing.value) onCleanup(watchMyMove(props.id, step, value => (move.value = value)));
 }, { immediate: true });
 
-const hand = shallowRef<number[]>([]);
+const secret = shallowRef('');
+const hand = computed(() => (secret.value ? secret.value.split(',').map(Number) : []));
 watch(() => props.withHand && playing.value, (visible, _, onCleanup) => {
-  hand.value = [];
-  if (visible) onCleanup(watchMyHand(props.id, value => (hand.value = value)));
+  secret.value = '';
+  if (visible) onCleanup(watchMyHand(props.id, value => (secret.value = value)));
 }, { immediate: true });
 
 async function play(value: string) {
@@ -61,6 +62,7 @@ async function play(value: string) {
       :me="playing ? me : undefined"
       :move="move"
       :hand="hand"
+      :secret="secret"
       :hosting="hosting"
       @play="play"
       @tone="(value: Tone) => (tone = value)"

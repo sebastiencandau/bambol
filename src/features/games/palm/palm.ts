@@ -7,6 +7,7 @@
 import { newDeck, shuffle, valueOf } from '../cards';
 import type { GameRules, Moves, Player, Unit } from '../common';
 import { EITHER, NEVER } from './prompts';
+import { BLANK, isSketch } from './sketch';
 
 export interface Settings {
   cards: number; // 20, 32 ou 52
@@ -14,8 +15,8 @@ export interface Settings {
 }
 
 /** Ce que fait chaque valeur, de l'as au roi. Les épreuves arriveront à la place des règles classiques. */
-export type Kind = 'cascade' | 'give' | 'drink' | 'never' | 'either' | 'loser' | 'rule' | 'partner' | 'king';
-export const KINDS: Kind[] = ['cascade', 'give', 'drink', 'never', 'either', 'loser', 'loser', 'loser', 'loser', 'loser', 'rule', 'partner', 'king'];
+export type Kind = 'cascade' | 'give' | 'drink' | 'never' | 'either' | 'sketch' | 'loser' | 'rule' | 'partner' | 'king';
+export const KINDS: Kind[] = ['cascade', 'give', 'drink', 'never', 'either', 'sketch', 'loser', 'loser', 'loser', 'loser', 'rule', 'partner', 'king'];
 export const kindOf = (card: number) => KINDS[valueOf(card)]!;
 
 export const GIVE = 2;
@@ -23,14 +24,30 @@ export const DRINK = 3;
 export const LOST = 2; // pour qui perd une règle classique
 export const POUR = 2; // ce qu'un roi verse dans le verre du milieu
 
-type Phase = 'draw' | 'act' | 'final';
+export const SKETCH_SECONDS = 45;
+export const MAX_DRAWERS = 5; // au-delà, la chaîne traîne et les autres décrochent
+export const PHRASE_LENGTH = 60;
+
+type Phase = 'draw' | 'act' | 'write' | 'sketch' | 'guess' | 'reveal' | 'final';
+
+/** Le téléphone dessiné : une phrase, des dessins passés de main en main, une réponse. */
+export interface Sketch {
+  chain: string[]; // qui dessine, dans l'ordre
+  guesser: string; // celui qui ferme le cercle
+  turn: number;
+  phrase?: string; // secrets jusqu'à la révélation
+  drawings: string[];
+  guess?: string;
+}
 type Tally = Record<string, number>;
 
 /** Ce qui vient de se passer, montré au piocheur suivant. */
 export interface Outcome {
   card: number;
+  kind: Kind;
   by: string;
   drinks: Tally;
+  found?: boolean; // téléphone dessiné
   prompt?: string;
   answer?: number; // « plutôt » : la réponse du piocheur
   yes?: string[]; // « je n'ai jamais » : ceux qui l'ont fait
@@ -47,6 +64,8 @@ export interface Game {
   taken: number[]; // places déjà piochées
   current: string;
   card?: number;
+  kind?: Kind; // celui de la carte, sauf repli (le dessin demande trois joueurs)
+  sketch?: Sketch;
   prompt?: string; // « je n'ai jamais » ou « plutôt », selon la carte
   used: { never: number[]; either: number[] };
   done: number; // réponses reçues à l'écran en cours
@@ -82,7 +101,7 @@ export function deal(settings: Settings, players: Player[], _now: number, random
   };
 }
 
-export function advance(game: Game, moves: Moves, _now: number, force = false, random = Math.random): Game {
+export function advance(game: Game, moves: Moves, now: number, force = false, random = Math.random): Game {
   const move = moves[game.current];
   if (game.phase === 'draw') {
     if (force) return draw(game, undefined, random);
@@ -91,6 +110,7 @@ export function advance(game: Game, moves: Moves, _now: number, force = false, r
     return draw(game, slot === undefined ? undefined : Number(slot), random);
   }
   if (game.phase === 'act') return act(game, moves, force);
+  if (game.sketch) return play(game, game.sketch, moves, now, force);
   return game;
 }
 
@@ -98,8 +118,17 @@ function draw(game: Game, wanted: number | undefined, random: () => number): Gam
   const free = Array.from({ length: game.slots }, (_, i) => i).filter(i => !game.taken.includes(i));
   const slot = wanted !== undefined && free.includes(wanted) ? wanted : free[Math.floor(random() * free.length)]!;
   const [card, ...deck] = game.deck as [number, ...number[]];
-  const next: Game = { ...game, phase: 'act', step: game.step + 1, deck, taken: [...game.taken, slot], card, done: 0, prompt: undefined };
   const kind = kindOf(card);
+  const next: Game = { ...game, phase: 'act', step: game.step + 1, deck, taken: [...game.taken, slot], card, kind, done: 0, prompt: undefined };
+  if (kind === 'sketch') {
+    // Il faut au moins un dessinateur et quelqu'un pour deviner : à deux, règle classique.
+    if (game.players.length < 3) return { ...next, kind: 'loser' };
+    const seat = game.players.findIndex(player => player.id === game.current);
+    const after = (i: number) => game.players[(seat + 1 + i) % game.players.length]!.id;
+    const drawers = Math.min(MAX_DRAWERS, game.players.length - 2);
+    const chain = Array.from({ length: drawers }, (_, i) => after(i));
+    return { ...next, phase: 'write', sketch: { chain, guesser: after(drawers), turn: 0, drawings: [] } };
+  }
   if (kind === 'never') return pick(next, 'never', NEVER.length, i => NEVER[i]!, random);
   if (kind === 'either') return pick(next, 'either', EITHER.length, i => EITHER[i]!.join(' ou '), random);
   return next;
@@ -117,8 +146,7 @@ const isPlayer = (game: Game, id: string | undefined) => !!id && game.players.so
 
 function act(game: Game, moves: Moves, force: boolean): Game {
   const move = moves[game.current];
-  const card = game.card!;
-  const kind = kindOf(card);
+  const kind = game.kind!;
   const others = game.players.filter(player => player.id !== game.current).map(player => player.id);
 
   // Les cartes où tout le monde répond : on attend la table, sauf si l'hôte force.
@@ -183,6 +211,51 @@ function choose(game: Game, kind: Kind, move: string): Game | undefined {
   }
 }
 
+const text = (move: string | undefined) => move?.trim().slice(0, PHRASE_LENGTH) || undefined;
+
+/** Le téléphone dessiné, écran par écran. L'hôte peut toujours passer un absent. */
+function play(game: Game, sketch: Sketch, moves: Moves, now: number, force: boolean): Game {
+  const next = (phase: Phase, change: Partial<Sketch>, endsAt?: number): Game =>
+    ({ ...game, phase, step: game.step + 1, endsAt, sketch: { ...sketch, ...change } });
+  const timer = () => now + SKETCH_SECONDS * 1000;
+
+  if (game.phase === 'write') {
+    const phrase = text(moves[game.current]);
+    if (phrase) return next('sketch', { phrase }, timer());
+    return force ? finish(game, {}) : game;
+  }
+  if (game.phase === 'sketch') {
+    const move = moves[sketch.chain[sketch.turn]!];
+    const drawn = move && isSketch(move) ? move : undefined;
+    // Le temps écoulé envoie ce qui est sur la feuille, même blanche.
+    if (!drawn && !force && now < (game.endsAt ?? Infinity)) return game;
+    const drawings = [...sketch.drawings, drawn ?? BLANK];
+    const turn = sketch.turn + 1;
+    return turn < sketch.chain.length ? next('sketch', { drawings, turn }, timer()) : next('guess', { drawings, turn });
+  }
+  if (game.phase === 'guess') {
+    const guess = text(moves[sketch.guesser]);
+    if (guess || force) return next('reveal', guess ? { guess } : {});
+    return game;
+  }
+  if (game.phase === 'reveal') {
+    // Celui qui devine juge : il ne boit ni dans un cas ni dans l'autre.
+    const verdict = moves[sketch.guesser];
+    if (verdict === 'a') return finish(game, { [game.current]: LOST }, { found: true });
+    if (verdict === 'b') return finish(game, Object.fromEntries(sketch.chain.map(id => [id, LOST])), { found: false });
+    return force ? finish(game, {}) : game;
+  }
+  return game;
+}
+
+/** Celui qu'on attend à cet écran. */
+export function actorOf(game: Pick<Game, 'phase' | 'current' | 'sketch'>) {
+  const { phase, sketch } = game;
+  if (phase === 'sketch') return sketch!.chain[sketch!.turn]!;
+  if (phase === 'guess' || phase === 'reveal') return sketch!.guesser;
+  return game.current;
+}
+
 /** Ajoute les gorgées, partenaires compris, puis passe au piocheur suivant. */
 function finish(game: Game, drinks: Tally, extra: Partial<Outcome> = {}): Game {
   const all: Tally = { ...drinks };
@@ -193,23 +266,28 @@ function finish(game: Game, drinks: Tally, extra: Partial<Outcome> = {}): Game {
   }
   const total = { ...game.total };
   for (const [id, count] of Object.entries(all)) total[id] = (total[id] ?? 0) + count;
-  const last: Outcome = { card: game.card!, by: game.current, drinks: all, ...(game.prompt && { prompt: game.prompt }), ...extra };
-  if (!game.deck.length) return { ...game, total, last, phase: 'final', step: game.step + 1, card: undefined, prompt: undefined };
+  const last: Outcome = { card: game.card!, kind: game.kind!, by: game.current, drinks: all, ...(game.prompt && { prompt: game.prompt }), ...extra };
+  const cleared = { card: undefined, kind: undefined, sketch: undefined, prompt: undefined, endsAt: undefined };
+  if (!game.deck.length) return { ...game, ...cleared, total, last, phase: 'final', step: game.step + 1 };
 
   const seat = game.players.findIndex(player => player.id === game.current);
   const current = game.players[(seat + 1) % game.players.length]!.id;
-  return { ...game, total, last, current, phase: 'draw', step: game.step + 1, card: undefined, prompt: undefined, done: 0 };
+  return { ...game, ...cleared, total, last, current, phase: 'draw', step: game.step + 1, done: 0 };
 }
 
 export const end = (game: Game): Game => ({ ...game, phase: 'final', step: game.step + 1, card: undefined, prompt: undefined });
 
-/** Tout est public, sauf l'ordre des cartes encore dans le cercle. */
+/** Tout est public, sauf l'ordre des cartes encore dans le cercle et la chaîne du dessin avant sa révélation. */
 export interface View extends Omit<Game, 'deck'> {
   left: number;
   final?: { winners: string[]; thirsty: string[] };
 }
 
 export function viewOf({ deck, ...game }: Game): View {
+  if (game.sketch && game.phase !== 'reveal') {
+    const { phrase: _phrase, drawings: _drawings, guess: _guess, ...open } = game.sketch;
+    return { ...game, sketch: { ...open, drawings: [] }, left: deck.length };
+  }
   if (game.phase !== 'final') return { ...game, left: deck.length };
   const ids = game.players.map(player => player.id);
   const least = Math.min(...ids.map(id => game.total[id]!));
@@ -220,4 +298,12 @@ export function viewOf({ deck, ...game }: Game): View {
   };
 }
 
-export const palm: GameRules<Game, Settings> = { deal, advance, viewOf, end };
+/** Chacun ne reçoit que ce qu'il doit redessiner ou deviner. */
+export function handsOf({ phase, sketch }: Game) {
+  if (!sketch) return undefined;
+  if (phase === 'sketch') return { [sketch.chain[sketch.turn]!]: sketch.turn ? sketch.drawings[sketch.turn - 1]! : sketch.phrase! };
+  if (phase === 'guess') return { [sketch.guesser]: sketch.drawings.at(-1)! };
+  return undefined;
+}
+
+export const palm: GameRules<Game, Settings> = { deal, advance, viewOf, handsOf, end };

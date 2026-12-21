@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { valueOf } from '../cards';
-import { advance, deal, deckOf, DRINK, type Game, LOST, POUR, viewOf } from './palm';
+import { actorOf, advance, deal, deckOf, DRINK, type Game, handsOf, LOST, POUR, SKETCH_SECONDS, viewOf } from './palm';
+import { BLANK, encode } from './sketch';
 
 const people = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, name: `Joueur ${i}` }));
 const start = (n = 3, cards = 52) => ({ ...deal({ cards, unit: 'sip' }, people(n), 0, () => 0) });
@@ -113,5 +114,72 @@ describe('partie complète', () => {
       expect(game.kings).toBe(4);
       expect(viewOf(game).final!.winners.length).toBeGreaterThan(0);
     }
+  });
+});
+
+describe('téléphone dessiné', () => {
+  const T = SKETCH_SECONDS * 1000;
+  const drawing = encode([[[1, 2], [3, 4]]]);
+
+  it('à deux, le 6 garde sa règle classique', () => {
+    const game = on(5, {}, 2);
+    expect([game.phase, game.kind, game.sketch]).toEqual(['act', 'loser', undefined]);
+    expect(advance(game, { j0: 'j1' }, 0).total.j1).toBe(LOST);
+  });
+
+  it('passe la phrase puis les dessins de main en main, en secret', () => {
+    let game = on(5, {}, 4);
+    expect(game.sketch).toMatchObject({ chain: ['j1', 'j2'], guesser: 'j3' });
+    expect(advance(game, { j0: '   ' }, 0)).toBe(game);
+    game = advance(game, { j0: 'Un chat qui pilote un avion' }, 0);
+    expect([game.phase, game.endsAt, actorOf(game)]).toEqual(['sketch', T, 'j1']);
+    expect(handsOf(game)).toEqual({ j1: 'Un chat qui pilote un avion' });
+    expect(JSON.stringify(viewOf(game))).not.toContain('avion');
+
+    // Un texte n'est pas un dessin : on attend encore.
+    expect(advance(game, { j1: 'avion' }, 10)).toBe(game);
+    game = advance(game, { j1: drawing }, 10);
+    expect([game.sketch!.turn, game.endsAt, handsOf(game)]).toEqual([1, 10 + T, { j2: drawing }]);
+    expect(JSON.stringify(viewOf(game))).not.toContain(drawing);
+
+    // Le temps est écoulé : la feuille part blanche.
+    expect(advance(game, {}, 10 + T - 1)).toBe(game);
+    game = advance(game, {}, 10 + T);
+    expect([game.phase, actorOf(game), handsOf(game)]).toEqual(['guess', 'j3', { j3: BLANK }]);
+
+    game = advance(game, { j3: 'Un oiseau' }, 20);
+    const view = viewOf(game);
+    expect([view.phase, view.sketch]).toEqual(['reveal', expect.objectContaining({ phrase: 'Un chat qui pilote un avion', drawings: [drawing, BLANK], guess: 'Un oiseau' })]);
+    expect(handsOf(game)).toBeUndefined();
+    return game;
+  });
+
+  const reveal = () => {
+    let game = on(5, {}, 4);
+    const steps: Record<string, string>[] = [{ j0: 'Une pizza' }, { j1: drawing }, { j2: drawing }, { j3: 'Une pizza' }];
+    for (const moves of steps) game = advance(game, moves, 0);
+    return game;
+  };
+
+  it('trouvé ou presque : le piocheur boit', () => {
+    const game = advance(reveal(), { j3: 'a' }, 0);
+    expect([game.phase, game.total, game.last?.found, game.sketch]).toEqual(['draw', { j0: LOST, j1: 0, j2: 0, j3: 0 }, true, undefined]);
+  });
+
+  it('raté : tous les dessinateurs boivent', () => {
+    const game = advance(reveal(), { j3: 'b' }, 0);
+    expect([game.total, game.last?.found]).toEqual([{ j0: 0, j1: LOST, j2: LOST, j3: 0 }, false]);
+  });
+
+  it('limite la chaîne, et l\'hôte passe les absents', () => {
+    let game = on(5, {}, 12);
+    expect(game.sketch!.chain).toHaveLength(5);
+    expect(game.sketch!.guesser).toBe('j6');
+    expect(advance(game, {}, 0, true).phase).toBe('draw'); // pas de phrase : la carte est passée
+    game = advance(game, { j0: 'Un requin' }, 0);
+    for (let i = 0; i < 5; i++) game = advance(game, {}, 0, true);
+    expect(game.sketch!.drawings).toEqual(Array(5).fill(BLANK));
+    game = advance(advance(game, {}, 0, true), {}, 0, true);
+    expect([game.phase, game.total.j0]).toEqual(['draw', 0]);
   });
 });

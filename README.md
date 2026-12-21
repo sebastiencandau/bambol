@@ -45,7 +45,7 @@ claims/$id/$uid    lien entre un navigateur et un nom (illisible)
 games/$id               la table et ce que tout le monde voit
 gamePlayers/$id/$uid    prénoms à table
 gameMoves/$id/$step     coups des joueurs (hôte seul)
-gameHands/$id/$uid      ma main, effacée après les 10 secondes
+gameHands/$id/$uid      ma main, ou ce que je dois redessiner ou deviner
 gameSecrets/$id         partie complète (hôte seul)
 ```
 

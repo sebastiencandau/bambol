@@ -1,10 +1,10 @@
 import { valueOf } from '../cards';
 import type { Unit } from '../common';
 import { penalty } from '../wording';
-import { DRINK, GIVE, kindOf, LOST, POUR } from './palm';
+import { DRINK, GIVE, type Kind, LOST, POUR } from './palm';
 
 /** Le titre et la règle de chaque carte, pour celui qui pioche. */
-export function ruleOf(card: number, kings: number, cup: number, unit: Unit) {
+export function ruleOf(card: number, kings: number, cup: number, unit: Unit, kind?: Kind) {
   const lost = `Le piocheur désigne le perdant : ${penalty(LOST, unit)}.`;
   switch (valueOf(card)) {
     case 0: return { title: 'Cascade !', text: 'Tout le monde boit en même temps. Le piocheur commence, et chacun s\'arrête seulement quand son voisin s\'arrête.' };
@@ -12,7 +12,8 @@ export function ruleOf(card: number, kings: number, cup: number, unit: Unit) {
     case 2: return { title: `Tu bois ${DRINK}`, text: `${penalty(DRINK, unit)} pour le piocheur. Santé !` };
     case 3: return { title: 'Je n\'ai jamais…', text: 'Réponds honnêtement. Ceux qui l\'ont fait boivent une gorgée.' };
     case 4: return { title: 'Plutôt…', text: 'Le piocheur répond en secret. Les autres parient : les mauvais parieurs boivent, mais si tout le monde a deviné, c\'est le piocheur qui boit 2.' };
-    case 5: return { title: 'Main au ciel', text: `Tout le monde lève la main, le plus vite possible. ${lost}` };
+    case 5: if (kind === 'sketch') return { title: 'Téléphone dessiné', text: 'Une phrase secrète, dessinée de main en main. Le dernier devine.' };
+      return { title: 'Main au ciel', text: `Tout le monde lève la main, le plus vite possible. ${lost}` };
     case 6: return { title: '7 boum', text: `On compte chacun son tour. Un multiple de 7, ou un nombre avec un 7 : on dit « boum ». ${lost}` };
     case 7: return { title: 'Rimes', text: `Le piocheur dit un mot, et chacun son tour trouve une rime. ${lost}` };
     case 8: return { title: 'Catégorie', text: `Le piocheur choisit un thème, et chacun son tour cite un exemple. ${lost}` };
@@ -25,4 +26,4 @@ export function ruleOf(card: number, kings: number, cup: number, unit: Unit) {
   }
 }
 
-export const needsTable = (card: number) => ['never', 'either'].includes(kindOf(card));
+export const needsTable = (kind?: Kind) => kind === 'never' || kind === 'either';

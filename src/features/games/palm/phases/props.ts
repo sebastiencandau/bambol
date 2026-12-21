@@ -6,6 +6,7 @@ export interface PhaseProps {
   view: View;
   me?: string;
   move?: string;
+  secret?: string; // ce que je dois redessiner ou deviner
   hosting: boolean;
 }
 
