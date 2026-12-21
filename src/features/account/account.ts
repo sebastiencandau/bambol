@@ -6,8 +6,10 @@ import {
   signInWithEmailAndPassword,
   signOut as firebaseSignOut,
 } from 'firebase/auth';
+import { onValue, ref } from 'firebase/database';
 import { readonly, shallowRef } from 'vue';
-import { accountAuth } from '@/core/firebase';
+import { accountAuth, accountDb } from '@/core/firebase';
+import type { Flag } from '@/core/flags';
 
 export interface Account {
   uid: string;
@@ -16,11 +18,26 @@ export interface Account {
 }
 
 const current = shallowRef<Account | null>(); // undefined = pas encore vérifié
+const flags = shallowRef<ReadonlySet<string>>(new Set());
+let stopFlags = () => {};
 
 accountAuth.languageCode = 'fr'; // langue des e-mails envoyés par Firebase
 onIdTokenChanged(accountAuth, user => {
   current.value = user && { uid: user.uid, email: user.email ?? '', verified: user.emailVerified };
+  stopFlags();
+  flags.value = new Set();
+  // Un drapeau illisible ou absent cache la fonction : l'app reste celle de tout le monde.
+  if (user) stopFlags = onValue(ref(accountDb, `flags/${user.uid}`), snapshot => {
+    const value = (snapshot.val() ?? {}) as Record<string, unknown>;
+    flags.value = new Set(Object.keys(value).filter(name => value[name] === true));
+  }, () => (flags.value = new Set()));
 });
+
+/** Vrai si la fonction est sortie pour tout le monde (pas de drapeau), ou si le compte connecté a le drapeau. */
+export const hasFlag = (flag?: Flag) => !flag || flags.value.has(flag);
+
+/** Les drapeaux du compte, à figer dans les réglages d'une table. */
+export const flagsOf = () => [...flags.value].sort().join(',');
 
 /** Compte organisateur connecté. Les participants n'en ont pas besoin. */
 export const account = readonly(current);

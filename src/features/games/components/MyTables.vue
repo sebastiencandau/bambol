@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { onScopeDispose, ref, shallowRef } from 'vue';
 import { useRouter } from 'vue-router';
+import { flagsOf } from '@/features/account/account';
 import TicketList from '@/shared/TicketList.vue';
 import { useAction } from '@/shared/useAction';
 import { GAMES } from '../catalog';
@@ -37,7 +38,8 @@ const tickets = (list: Table[]) => list.map(table => ({
 }));
 
 const create = (kind: Kind) => run(async () => {
-  const id = await createTable(props.owner, kind, GAMES[kind].defaults);
+  const flags = flagsOf();
+  const id = await createTable(props.owner, kind, flags ? { ...GAMES[kind].defaults, flags } : GAMES[kind].defaults);
   await router.push({ name: 'table', params: { id } });
 }, 'Création impossible. Réessaie.');
 </script>

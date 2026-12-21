@@ -1,4 +1,5 @@
 import { type Component, defineAsyncComponent } from 'vue';
+import type { Flag } from '@/core/flags';
 import type { GameRules } from './common';
 import type { Kind, Settings } from './game.service';
 import * as palm from './palm/palm';
@@ -30,6 +31,7 @@ export interface GameInfo {
   table: Component;
   guide: Component;
   fact?: Component; // encart mis en avant à l'accueil de la table
+  flag?: Flag; // jeu en test : caché du catalogue sans ce drapeau
 }
 
 const UNIT: Choice = { key: 'unit', title: 'On joue', options: [{ value: 'sip', label: 'des gorgées' }, { value: 'point', label: 'des points' }] };

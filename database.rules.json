@@ -1,5 +1,10 @@
 {
   "rules": {
+    "flags": {
+      "$uid": {
+        ".read": "auth != null && auth.provider !== 'anonymous' && auth.uid === $uid"
+      }
+    },
     "parties": {
       ".read": "auth != null && auth.provider !== 'anonymous' && query.orderByChild === 'owner' && query.equalTo === auth.uid",
       ".indexOn": "owner",
