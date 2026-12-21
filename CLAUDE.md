@@ -89,7 +89,7 @@ _Mis à jour le 21 décembre 2026._
 | PMU : moyenne de l'écurie, sans les absents | Un cheval populaire n'est pas avantagé, un téléphone en veille ne pénalise personne. |
 | Palmier : les quatre rois restent dans le paquet, quelle que soit sa taille | Sans eux, pas de verre du milieu ni de fin. |
 | Palmier : l'app ne compte que les gorgées qu'elle voit (cartes, votes) | Cascade et règles inventées se jouent à table : le score est un repère, pas un arbitre. |
-| Palmier, dessin : un dessin tient dans un coup (grille de 90, 2 caractères par point, 1 pour la couleur du trait), l'encre est limitée. La gomme est une couleur : elle repeint en papier | Pas de stockage à part ni de règle de plus. Ce qu'on voit en dessinant est exactement ce qui part. |
+| Palmier, dessin : un dessin tient dans un coup (grille de 90, 2 caractères par point, 4 par trait pour sa couleur et sa taille), l'encre est limitée. La gomme repeint en papier | Pas de stockage à part ni de règle de plus. Ce qu'on voit en dessinant est exactement ce qui part. |
 | Palmier, dessin : 5 dessinateurs au plus, 45 s chacun, la feuille part même blanche | Une chaîne trop longue fait décrocher la table. Un absent ne bloque personne. |
 | Palmier, dessin : celui qui devine juge s'il avait bon | Il ne boit dans aucun cas, il n'a pas d'intérêt à tricher. À deux joueurs, le 6 reste « main au ciel ». |
 | Les jeux se jouent sans télé | Tout s'affiche sur chaque téléphone. Ouvrir le lien sans prénom sert à regarder. |
