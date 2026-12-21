@@ -69,6 +69,7 @@
     border: 2px solid rgba($ink, 0.55);
     border-radius: 10px;
     background: #fff;
+    color: $ink; // le fond reste blanc, même sur un écran sombre
     font-weight: 500;
   }
 

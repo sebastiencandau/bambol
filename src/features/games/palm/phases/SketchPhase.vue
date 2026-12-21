@@ -7,7 +7,7 @@ import { now } from '../../game.service';
 import { nameIn, scoreOf } from '../../wording';
 import { SKETCH_SECONDS } from '../palm';
 import SketchCanvas from '../SketchCanvas.vue';
-import { decode, encode, INK, inkOf, type Stroke } from '../sketch';
+import { COLORS, decode, encode, ERASER, INK, inkOf, type Stroke } from '../sketch';
 import type { PhaseEmits, PhaseProps } from './props';
 
 const props = defineProps<PhaseProps>();
@@ -21,6 +21,8 @@ const first = computed(() => sketch.value.turn === 0);
 const model = computed(() => decode(props.secret));
 
 const strokes = ref<Stroke[]>([]);
+const color = ref(0);
+const NAMES = ['Noir', 'Rouge', 'Bleu', 'Jaune', 'Violet', 'Gomme'];
 const ink = computed(() => 1 - inkOf(strokes.value) / INK);
 const send = () => { if (!props.move) emit('play', encode(strokes.value)); };
 
@@ -44,7 +46,13 @@ onUnmounted(() => clearTimeout(timer));
         <SketchCanvas :strokes="model" class="small" />
         <p class="model">Redessine ça, sans écrire de mot !</p>
       </div>
-      <SketchCanvas v-model:strokes="strokes" editable />
+      <SketchCanvas v-model:strokes="strokes" :color="color" editable />
+      <div class="palette" role="radiogroup" aria-label="Couleur">
+        <button
+          v-for="i in COLORS" :key="i" :class="[`c${i - 1}`, { on: color === i - 1 }]" role="radio"
+          :aria-checked="color === i - 1" :aria-label="NAMES[i - 1]" @click="color = i - 1"
+        ><span v-if="i - 1 === ERASER">⌫</span></button>
+      </div>
     </template>
     <template v-else>
       <h2>{{ mine ? 'Envoyé !' : `${name(drawer)} dessine…` }}</h2>
@@ -79,4 +87,14 @@ onUnmounted(() => clearTimeout(timer));
   &.empty { background: $tomato; }
 }
 .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.palette {
+  display: flex; justify-content: center; gap: 3px; width: 100%; // six pastilles de 44 px tiennent à 320 px
+  button {
+    width: 44px; height: 44px; padding: 0; border: 3px solid $ink; border-radius: 50%; color: $ink; font-size: 18px; cursor: pointer;
+    transition: translate 0.15s;
+    &.on { border-width: 6px; translate: 0 -5px; }
+  }
+  .c0 { background: $ink; } .c1 { background: $tomato; } .c2 { background: $blue; }
+  .c3 { background: $sun; } .c4 { background: $purple; } .c5 { background: $paper; }
+}
 </style>
