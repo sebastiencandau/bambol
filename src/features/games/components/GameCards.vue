@@ -27,5 +27,6 @@ defineSlots<{ default?: (props: { kind: Kind }) => unknown }>();
 
 .pyramid { background: $tomato; color: $paper; }
 .purple { background: $purple; color: $paper; }
+.palm { background: $pink; }
 .race { background: $blue; color: $paper; }
 </style>

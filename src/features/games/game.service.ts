@@ -5,7 +5,7 @@ import { accountDb, guestDb } from '@/core/firebase';
 import { fail, uid } from '@/core/session';
 import type { BaseGame, BaseView, GameRules, Moves, Player } from './common';
 
-export type Kind = 'pyramid' | 'purple' | 'race';
+export type Kind = 'pyramid' | 'purple' | 'race' | 'palm';
 export type Settings = Record<string, string | number>;
 
 /** Une table de jeu, ouverte par un organisateur. */
