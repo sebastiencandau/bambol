@@ -7,7 +7,7 @@ Structure du code, données Firebase et commandes : @README.md
 _Mis à jour le 21 décembre 2026._
 
 - **En ligne :** https://sebastiencandau.github.io/bambol/
-- **Fait :** comptes organisateurs, votes Condorcet par lien unique, module Fête (date, lieu, invités, repas, courses, budget, extras), jeux à plusieurs (la Pyramide, le Purple, le PMU, le Palmier avec son téléphone dessiné sur le 6).
+- **Fait :** comptes organisateurs, votes Condorcet par lien unique, module Fête (date, lieu, invités, repas, courses, budget, extras), jeux à plusieurs (la Pyramide, le Purple, le PMU). Le Palmier, avec son téléphone dessiné sur le 6, est derrière le drapeau `palm`.
 - **Validé** par Seb sur un cas réel : la fête et son budget. Le PMU essayé à deux téléphones. Les jeux restent à essayer à une vraie tablée.
 
 ## Le produit
@@ -48,6 +48,7 @@ _Mis à jour le 21 décembre 2026._
 - Dans une fête, les rubriques utilisent `useParty()` (`context.ts`) : elles lisent `party` et `budget`, et écrivent avec `save({ 'guests/abc/paid': true })`.
 - **Jeux :** les règles sont des fonctions pures (`GameRules` dans `common.ts`) qui tournent sur le téléphone de l'hôte (`useHost.ts`). Les joueurs envoient des coups et n'affichent que `viewOf`, sans calculer. Un écran = un fichier dans `phases/`.
 - **Ajouter un jeu :** un dossier avec ses règles, ses écrans et son guide, une entrée dans `catalog.ts`, son nom dans `Kind` et dans les règles Firebase. Table, QR code, cartes, hôte et scores sont déjà là.
+- **Drapeaux** (`core/flags.ts`) : une nouveauté se déploie cachée, puis s'ouvre à quelques comptes. Un jeu prend `flag` dans `catalog.ts`. Ailleurs, `hasFlag('nom')` d'`account.ts` dans un `v-if`. Dans les règles d'un jeu, `tableFlagged(settings, 'nom')` : les drapeaux de l'hôte sont figés dans la table à sa création. Seb les pose dans la console, `flags/<uid>/<nom>: true`. Quand la fonction sort pour tous, retirer l'entrée et ses tests.
 - `useAction()` pour toute action réseau : bouton occupé, message d'échec, alerte si le réseau ne répond pas.
 
 **Style**
@@ -96,6 +97,7 @@ _Mis à jour le 21 décembre 2026._
 | Table supprimée quand l'hôte quitte les scores, pas dès la fin de la partie | Il doit pouvoir rejouer, et un téléphone en veille recevoir les scores. Si l'onglet a été fermé, la page Jeux nettoie à la visite suivante. |
 | Nom du site et retour (`BackLink`) sur toutes les pages, sauf pendant une partie | Un appui à côté ferait sortir, et si c'est l'hôte, toute la table se fige. Le retour mène au menu du dessus, pas à la page précédente : un lien partagé s'ouvre sans historique. |
 | L'accueil montre la vraie app (`exampleTiles`, vrai calcul des duels, vraie scène du PMU), pas des captures | Il reste juste quand l'app change. Réservé aux visiteurs : connecté, `/` mène aux fêtes. |
+| Drapeaux par compte organisateur, écrits seulement depuis la console | Les participants n'ont pas de compte : c'est l'hôte ou l'organisateur qui ouvre la nouveauté à sa table. Un drapeau illisible cache la fonction, l'app reste celle de tout le monde. |
 | URL avec `#` | GitHub Pages ne redirige pas les URL profondes. |
 | E-mail vérifié pour créer une fête ou un vote | Évite les comptes irrécupérables et les adresses des autres. |
 

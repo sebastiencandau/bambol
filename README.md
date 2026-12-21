@@ -36,6 +36,7 @@ Ajouter un module : créer `features/<module>/` avec son `routes.ts`, puis l'ajo
 Les deux identités coexistent dans le navigateur (`core/firebase.ts`) : un organisateur vote lui aussi anonymement.
 
 ```
+flags/$uid         fonctions en test ouvertes à ce compte (écrit depuis la console)
 parties/$id        la fête : date, invités, pistes, recettes, courses, budget (organisateur seul)
 polls/$id          le vote, avec son propriétaire
 voted/$id/$index   noms déjà utilisés (public)
