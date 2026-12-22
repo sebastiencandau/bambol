@@ -26,5 +26,5 @@ const skip = computed(() => {
 </script>
 
 <template>
-  <GameTable v-bind="props" :rules="palm" :screens="SCREENS" :tones="TONES" :skip="skip" :can-end="view.phase === 'draw'" :with-hand="['sketch', 'describe'].includes(view.phase)" />
+  <GameTable v-bind="props" :rules="palm" :screens="SCREENS" :tones="TONES" :skip="skip" :can-end="view.phase === 'draw'" lasting="reveal" :with-hand="['sketch', 'describe'].includes(view.phase)" />
 </template>

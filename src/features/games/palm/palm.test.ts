@@ -153,14 +153,23 @@ describe('téléphone dessiné', () => {
     expect([game.phase, actorOf(game), handsOf(game)]).toEqual(['describe', 'j4', { j4: BLANK }]);
 
     game = advance(game, { j4: '  Un oiseau  ' }, 20);
-    const view = viewOf(game);
-    expect([view.phase, actorOf(game), handsOf(game)]).toEqual(['reveal', 'j4', undefined]);
-    expect(view.sketch).toMatchObject({ phrase: 'Un chat qui pilote un avion', pages: [drawing, NOTHING, BLANK, 'Un oiseau'] });
+    expect([game.phase, actorOf(viewOf(game)), handsOf(game)]).toEqual(['reveal', 'j0', undefined]);
+    expect(viewOf(game).sketch).toMatchObject({ phrase: 'Un chat qui pilote un avion', pages: [] });
+
+    // Le piocheur tourne les pages pour toute la table : rien d'autre ne les dévoile.
+    expect(advance(game, { j4: 'next' }, 20)).toBe(game);
+    expect(advance(game, { j4: 'a' }, 20)).toBe(game); // pas de jugement avant la fin
+    game = advance(game, { j0: 'next' }, 20);
+    expect(viewOf(game).sketch!.pages).toEqual([drawing]);
+    expect(JSON.stringify(viewOf(game))).not.toContain('Un oiseau');
+    for (let i = 0; i < 3; i++) game = advance(game, { j0: 'next' }, 20);
+    expect(viewOf(game).sketch!.pages).toEqual([drawing, NOTHING, BLANK, 'Un oiseau']);
+    expect(actorOf(viewOf(game))).toBe('j4');
   });
 
   const reveal = () => {
     let game = on(5, {}, 5);
-    const steps: Record<string, string>[] = [{ j0: 'Une pizza' }, { j1: drawing }, { j2: 'Un cercle' }, { j3: drawing }, { j4: 'Une pizza' }];
+    const steps: Record<string, string>[] = [{ j0: 'Une pizza' }, { j1: drawing }, { j2: 'Un cercle' }, { j3: drawing }, { j4: 'Une pizza' }, ...Array(4).fill({ j0: 'next' })];
     for (const moves of steps) game = advance(game, moves, 0);
     return game;
   };
@@ -182,6 +191,8 @@ describe('téléphone dessiné', () => {
     game = advance(game, { j0: 'Un requin' }, 0);
     for (let i = 0; i < 2; i++) game = advance(game, {}, 0, true);
     expect(game.sketch!.pages).toEqual([BLANK, NOTHING]);
+    for (let i = 0; i < 2; i++) game = advance(game, {}, 0, true); // les pages tournent sans le piocheur
+    expect([game.phase, game.sketch!.shown]).toEqual(['reveal', 2]);
     game = advance(game, {}, 0, true);
     expect([game.phase, game.total.j0]).toEqual(['draw', 0]);
   });

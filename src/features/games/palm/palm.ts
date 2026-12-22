@@ -41,9 +41,12 @@ export interface Sketch {
   turn: number;
   phrase?: string; // secrets jusqu'à la révélation
   pages: string[];
+  shown?: number; // pages dévoilées : le piocheur les tourne pour toute la table
 }
 
 export const drawsAt = (turn: number) => turn % 2 === 0;
+/** Reste-t-il des pages à dévoiler ? Une page par maillon : la vue n'a que celles déjà montrées. */
+export const revealing = (sketch: Pick<Sketch, 'chain' | 'shown'>) => (sketch.shown ?? 0) < sketch.chain.length;
 export const closerOf = (sketch: Pick<Sketch, 'chain'>) => sketch.chain[sketch.chain.length - 1]!;
 type Tally = Record<string, number>;
 
@@ -240,7 +243,11 @@ function play(game: Game, sketch: Sketch, moves: Moves, now: number, force: bool
     const pages = [...sketch.pages, sent ?? (game.phase === 'sketch' ? BLANK : NOTHING)];
     const turn = sketch.turn + 1;
     if (turn < sketch.chain.length) return { ...page(turn), sketch: { ...sketch, pages, turn } };
-    return next('reveal', { pages, turn });
+    return next('reveal', { pages, turn, shown: 0 });
+  }
+  if (game.phase === 'reveal' && revealing(sketch)) {
+    if (moves[game.current] === 'next' || force) return next('reveal', { shown: (sketch.shown ?? 0) + 1 });
+    return game;
   }
   if (game.phase === 'reveal') {
     // Le dernier maillon juge : il ne boit ni dans un cas ni dans l'autre.
@@ -257,7 +264,7 @@ function play(game: Game, sketch: Sketch, moves: Moves, now: number, force: bool
 export function actorOf(game: Pick<Game, 'phase' | 'current' | 'sketch'>) {
   const { phase, sketch } = game;
   if (phase === 'sketch' || phase === 'describe') return sketch!.chain[sketch!.turn]!;
-  if (phase === 'reveal') return closerOf(sketch!);
+  if (phase === 'reveal') return revealing(sketch!) ? game.current : closerOf(sketch!);
   return game.current;
 }
 
@@ -289,9 +296,11 @@ export interface View extends Omit<Game, 'deck'> {
 }
 
 export function viewOf({ deck, ...game }: Game): View {
-  if (game.sketch && game.phase !== 'reveal') {
-    const { phrase: _phrase, pages: _pages, ...open } = game.sketch;
-    return { ...game, sketch: { ...open, pages: [] }, left: deck.length };
+  if (game.sketch) {
+    // La chaîne se découvre page par page, au même moment pour toute la table.
+    const { phrase, pages, ...open } = game.sketch;
+    const shown = game.phase === 'reveal' ? { phrase, pages: pages.slice(0, open.shown) } : { pages: [] };
+    return { ...game, sketch: { ...open, ...shown }, left: deck.length };
   }
   if (game.phase !== 'final') return { ...game, left: deck.length };
   const ids = game.players.map(player => player.id);
