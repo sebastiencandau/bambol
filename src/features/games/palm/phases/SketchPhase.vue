@@ -5,9 +5,10 @@ import CountDown from '../../components/CountDown.vue';
 import GameScreen from '../../components/GameScreen.vue';
 import { now } from '../../game.service';
 import { nameIn, scoreOf } from '../../wording';
-import { SKETCH_SECONDS } from '../palm';
+import { NOTHING, SKETCH_SECONDS } from '../palm';
 import SketchCanvas from '../SketchCanvas.vue';
-import { cssOf, decode, encode, INK, inkOf, type Pen, rgbOf, SIZES, type Stroke, widthOf } from '../sketch';
+import SketchChain from '../SketchChain.vue';
+import { cssOf, encode, INK, inkOf, type Pen, rgbOf, SIZES, type Stroke, widthOf } from '../sketch';
 import type { PhaseEmits, PhaseProps } from './props';
 
 const props = defineProps<PhaseProps>();
@@ -17,8 +18,6 @@ const name = computed(() => nameIn(props.view));
 const sketch = computed(() => props.view.sketch!);
 const drawer = computed(() => sketch.value.chain[sketch.value.turn]!);
 const mine = computed(() => drawer.value === props.me);
-const first = computed(() => sketch.value.turn === 0);
-const model = computed(() => decode(props.secret));
 
 const strokes = ref<Stroke[]>([]);
 const ink = computed(() => 1 - inkOf(strokes.value) / INK);
@@ -57,15 +56,12 @@ onUnmounted(() => clearTimeout(timer));
 </script>
 
 <template>
-  <GameScreen :status="`Dessin ${sketch.turn + 1} sur ${sketch.chain.length}`" :score="scoreOf(view, me)">
+  <GameScreen :status="`Page ${sketch.turn + 1} sur ${sketch.chain.length}`" :score="scoreOf(view, me)">
     <CountDown v-if="view.endsAt" :ends-at="view.endsAt" :seconds="SKETCH_SECONDS" />
 
     <template v-if="mine && !move">
-      <p v-if="first" class="model">Dessine : <strong>« {{ secret }} »</strong></p>
-      <div v-else class="copy">
-        <SketchCanvas :strokes="model" class="small" />
-        <p class="model">Redessine ça, sans écrire de mot !</p>
-      </div>
+      <p v-if="secret === NOTHING" class="model">Rien n'a été écrit… Dessine ce que tu veux !</p>
+      <p v-else class="model">Dessine : <strong>« {{ secret }} »</strong></p>
       <SketchCanvas v-model:strokes="strokes" :pen="pen" />
       <div class="palette" role="radiogroup" aria-label="Couleur">
         <button
@@ -80,10 +76,7 @@ onUnmounted(() => clearTimeout(timer));
     </template>
     <template v-else>
       <h2>{{ mine ? 'Envoyé !' : `${name(drawer)} dessine…` }}</h2>
-      <ol class="chain">
-        <li v-for="(id, i) in sketch.chain" :key="id" :class="{ done: i < sketch.turn, now: i === sketch.turn }">{{ name(id) }}</li>
-        <li>{{ name(sketch.guesser) }} devine</li>
-      </ol>
+      <SketchChain :view="view" />
     </template>
 
     <template v-if="mine && !move" #controls>
@@ -104,13 +97,6 @@ onUnmounted(() => clearTimeout(timer));
 
 <style scoped lang="scss">
 .model { margin: 0; font-size: 18px; @include long-words; }
-.copy { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; text-align: left; }
-.chain {
-  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0; list-style: none;
-  li { padding: 6px 12px; border-radius: 99px; background: $paper; color: $ink; font-weight: 700; opacity: 0.5; @include long-words; }
-  .done { opacity: 1; text-decoration: line-through; }
-  .now { opacity: 1; background: $tomato; color: $paper; }
-}
 .ink {
   height: 10px; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, currentColor 20%, transparent);
   span { display: block; height: 100%; background: currentColor; transform-origin: left; }

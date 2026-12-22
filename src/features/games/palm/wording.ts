@@ -12,7 +12,7 @@ export function ruleOf(card: number, kings: number, cup: number, unit: Unit, kin
     case 2: return { title: `Tu bois ${DRINK}`, text: `${penalty(DRINK, unit)} pour le piocheur. Santé !` };
     case 3: return { title: 'Je n\'ai jamais…', text: 'Réponds honnêtement. Ceux qui l\'ont fait boivent une gorgée.' };
     case 4: return { title: 'Plutôt…', text: 'Le piocheur répond en secret. Les autres parient : les mauvais parieurs boivent, mais si tout le monde a deviné, c\'est le piocheur qui boit 2.' };
-    case 5: if (kind === 'sketch') return { title: 'Téléphone dessiné', text: 'Une phrase secrète, dessinée de main en main. Le dernier devine.' };
+    case 5: if (kind === 'sketch') return { title: 'Téléphone dessiné', text: 'Une phrase, un dessin, une phrase, un dessin… La dernière ressemble-t-elle à la première ?' };
       return { title: 'Main au ciel', text: `Tout le monde lève la main, le plus vite possible. ${lost}` };
     case 6: return { title: '7 boum', text: `On compte chacun son tour. Un multiple de 7, ou un nombre avec un 7 : on dit « boum ». ${lost}` };
     case 7: return { title: 'Rimes', text: `Le piocheur dit un mot, et chacun son tour trouve une rime. ${lost}` };

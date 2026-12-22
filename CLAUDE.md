@@ -91,8 +91,10 @@ _Mis à jour le 21 décembre 2026._
 | Palmier : les quatre rois restent dans le paquet, quelle que soit sa taille | Sans eux, pas de verre du milieu ni de fin. |
 | Palmier : l'app ne compte que les gorgées qu'elle voit (cartes, votes) | Cascade et règles inventées se jouent à table : le score est un repère, pas un arbitre. |
 | Palmier, dessin : un dessin tient dans un coup (grille de 90, 2 caractères par point, 4 par trait pour sa couleur et sa taille), l'encre est limitée. La gomme repeint en papier | Pas de stockage à part ni de règle de plus. Ce qu'on voit en dessinant est exactement ce qui part. |
-| Palmier, dessin : 5 dessinateurs au plus, 45 s chacun, la feuille part même blanche | Une chaîne trop longue fait décrocher la table. Un absent ne bloque personne. |
-| Palmier, dessin : celui qui devine juge s'il avait bon | Il ne boit dans aucun cas, il n'a pas d'intérêt à tricher. À deux joueurs, le 6 reste « main au ciel ». |
+| Palmier, dessin : phrase, dessin, phrase, dessin… toujours un nombre pair de maillons pour finir sur une phrase, 6 au plus (à 4 joueurs, un regarde) | Voulu par Seb, comme le téléphone arabe. Une chaîne trop longue fait décrocher la table. |
+| Palmier, dessin : 45 s par dessin, 30 s par phrase, la page part même vide | Un absent ne bloque personne. Une phrase vide devient « … » : Firebase refuse un texte vide dans `gameHands`. |
+| Palmier, dessin : la chaîne se dévoile page par page, le piocheur les tourne pour toute la table, et les pages pas encore montrées ne sont pas dans la vue | Voulu par Seb : tout le monde découvre la chaîne ensemble, la phrase finale en dernier. |
+| Palmier, dessin : le dernier maillon juge si sa phrase ressemble à celle de départ | Il ne boit dans aucun cas, il n'a pas d'intérêt à tricher. Ressemblant : le piocheur boit. Raté : le reste de la chaîne boit. À deux joueurs, le 6 reste « main au ciel ». |
 | Les jeux se jouent sans télé | Tout s'affiche sur chaque téléphone. Ouvrir le lien sans prénom sert à regarder. |
 | Table supprimée quand l'hôte quitte les scores, pas dès la fin de la partie | Il doit pouvoir rejouer, et un téléphone en veille recevoir les scores. Si l'onglet a été fermé, la page Jeux nettoie à la visite suivante. |
 | Nom du site et retour (`BackLink`) sur toutes les pages, sauf pendant une partie | Un appui à côté ferait sortir, et si c'est l'hôte, toute la table se fige. Le retour mène au menu du dessus, pas à la page précédente : un lien partagé s'ouvre sans historique. |
