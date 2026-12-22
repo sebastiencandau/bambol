@@ -25,20 +25,26 @@ export const LOST = 2; // pour qui perd une règle classique
 export const POUR = 2; // ce qu'un roi verse dans le verre du milieu
 
 export const SKETCH_SECONDS = 45;
-export const MAX_DRAWERS = 5; // au-delà, la chaîne traîne et les autres décrochent
+export const DESCRIBE_SECONDS = 30;
+export const MAX_LINKS = 6; // 3 dessins, 3 phrases : au-delà, la chaîne traîne et les autres décrochent
 export const PHRASE_LENGTH = 60;
+export const NOTHING = '…'; // phrase partie vide à la fin du temps : jamais de texte vide, Firebase le refuse
 
-type Phase = 'draw' | 'act' | 'write' | 'sketch' | 'guess' | 'reveal' | 'final';
+type Phase = 'draw' | 'act' | 'write' | 'sketch' | 'describe' | 'reveal' | 'final';
 
-/** Le téléphone dessiné : une phrase, des dessins passés de main en main, une réponse. */
+/**
+ * Le téléphone dessiné : une phrase, puis dessin, phrase, dessin, phrase… Chacun ne voit que la page
+ * d'avant. La dernière phrase est comparée à celle de départ.
+ */
 export interface Sketch {
-  chain: string[]; // qui dessine, dans l'ordre
-  guesser: string; // celui qui ferme le cercle
+  chain: string[]; // un maillon par page : les pairs dessinent, les impairs décrivent
   turn: number;
   phrase?: string; // secrets jusqu'à la révélation
-  drawings: string[];
-  guess?: string;
+  pages: string[];
 }
+
+export const drawsAt = (turn: number) => turn % 2 === 0;
+export const closerOf = (sketch: Pick<Sketch, 'chain'>) => sketch.chain[sketch.chain.length - 1]!;
 type Tally = Record<string, number>;
 
 /** Ce qui vient de se passer, montré au piocheur suivant. */
@@ -121,13 +127,14 @@ function draw(game: Game, wanted: number | undefined, random: () => number): Gam
   const kind = kindOf(card);
   const next: Game = { ...game, phase: 'act', step: game.step + 1, deck, taken: [...game.taken, slot], card, kind, done: 0, prompt: undefined };
   if (kind === 'sketch') {
-    // Il faut au moins un dessinateur et quelqu'un pour deviner : à deux, règle classique.
+    // Il faut au moins un dessin et une phrase pour fermer : à deux, règle classique.
     if (game.players.length < 3) return { ...next, kind: 'loser' };
     const seat = game.players.findIndex(player => player.id === game.current);
     const after = (i: number) => game.players[(seat + 1 + i) % game.players.length]!.id;
-    const drawers = Math.min(MAX_DRAWERS, game.players.length - 2);
-    const chain = Array.from({ length: drawers }, (_, i) => after(i));
-    return { ...next, phase: 'write', sketch: { chain, guesser: after(drawers), turn: 0, drawings: [] } };
+    // Toujours un nombre pair de maillons, pour finir sur une phrase. À 4 joueurs, un regarde.
+    const links = Math.min(MAX_LINKS, (game.players.length - 1) & ~1);
+    const chain = Array.from({ length: links }, (_, i) => after(i));
+    return { ...next, phase: 'write', sketch: { chain, turn: 0, pages: [] } };
   }
   if (kind === 'never') return pick(next, 'never', NEVER.length, i => NEVER[i]!, random);
   if (kind === 'either') return pick(next, 'either', EITHER.length, i => EITHER[i]!.join(' ou '), random);
@@ -217,32 +224,30 @@ const text = (move: string | undefined) => move?.trim().slice(0, PHRASE_LENGTH) 
 function play(game: Game, sketch: Sketch, moves: Moves, now: number, force: boolean): Game {
   const next = (phase: Phase, change: Partial<Sketch>, endsAt?: number): Game =>
     ({ ...game, phase, step: game.step + 1, endsAt, sketch: { ...sketch, ...change } });
-  const timer = () => now + SKETCH_SECONDS * 1000;
+  const page = (turn: number) =>
+    drawsAt(turn) ? next('sketch', { turn }, now + SKETCH_SECONDS * 1000) : next('describe', { turn }, now + DESCRIBE_SECONDS * 1000);
 
   if (game.phase === 'write') {
     const phrase = text(moves[game.current]);
-    if (phrase) return next('sketch', { phrase }, timer());
+    if (phrase) return next('sketch', { phrase, turn: 0 }, now + SKETCH_SECONDS * 1000);
     return force ? finish(game, {}) : game;
   }
-  if (game.phase === 'sketch') {
+  if (game.phase === 'sketch' || game.phase === 'describe') {
     const move = moves[sketch.chain[sketch.turn]!];
-    const drawn = move && isSketch(move) ? move : undefined;
+    const sent = game.phase === 'sketch' ? (move && isSketch(move) ? move : undefined) : text(move);
     // Le temps écoulé envoie ce qui est sur la feuille, même blanche.
-    if (!drawn && !force && now < (game.endsAt ?? Infinity)) return game;
-    const drawings = [...sketch.drawings, drawn ?? BLANK];
+    if (!sent && !force && now < (game.endsAt ?? Infinity)) return game;
+    const pages = [...sketch.pages, sent ?? (game.phase === 'sketch' ? BLANK : NOTHING)];
     const turn = sketch.turn + 1;
-    return turn < sketch.chain.length ? next('sketch', { drawings, turn }, timer()) : next('guess', { drawings, turn });
-  }
-  if (game.phase === 'guess') {
-    const guess = text(moves[sketch.guesser]);
-    if (guess || force) return next('reveal', guess ? { guess } : {});
-    return game;
+    if (turn < sketch.chain.length) return { ...page(turn), sketch: { ...sketch, pages, turn } };
+    return next('reveal', { pages, turn });
   }
   if (game.phase === 'reveal') {
-    // Celui qui devine juge : il ne boit ni dans un cas ni dans l'autre.
-    const verdict = moves[sketch.guesser];
+    // Le dernier maillon juge : il ne boit ni dans un cas ni dans l'autre.
+    const verdict = moves[closerOf(sketch)];
     if (verdict === 'a') return finish(game, { [game.current]: LOST }, { found: true });
-    if (verdict === 'b') return finish(game, Object.fromEntries(sketch.chain.map(id => [id, LOST])), { found: false });
+    const chain = sketch.chain.slice(0, -1);
+    if (verdict === 'b') return finish(game, Object.fromEntries(chain.map(id => [id, LOST])), { found: false });
     return force ? finish(game, {}) : game;
   }
   return game;
@@ -251,8 +256,8 @@ function play(game: Game, sketch: Sketch, moves: Moves, now: number, force: bool
 /** Celui qu'on attend à cet écran. */
 export function actorOf(game: Pick<Game, 'phase' | 'current' | 'sketch'>) {
   const { phase, sketch } = game;
-  if (phase === 'sketch') return sketch!.chain[sketch!.turn]!;
-  if (phase === 'guess' || phase === 'reveal') return sketch!.guesser;
+  if (phase === 'sketch' || phase === 'describe') return sketch!.chain[sketch!.turn]!;
+  if (phase === 'reveal') return closerOf(sketch!);
   return game.current;
 }
 
@@ -285,8 +290,8 @@ export interface View extends Omit<Game, 'deck'> {
 
 export function viewOf({ deck, ...game }: Game): View {
   if (game.sketch && game.phase !== 'reveal') {
-    const { phrase: _phrase, drawings: _drawings, guess: _guess, ...open } = game.sketch;
-    return { ...game, sketch: { ...open, drawings: [] }, left: deck.length };
+    const { phrase: _phrase, pages: _pages, ...open } = game.sketch;
+    return { ...game, sketch: { ...open, pages: [] }, left: deck.length };
   }
   if (game.phase !== 'final') return { ...game, left: deck.length };
   const ids = game.players.map(player => player.id);
@@ -298,12 +303,10 @@ export function viewOf({ deck, ...game }: Game): View {
   };
 }
 
-/** Chacun ne reçoit que ce qu'il doit redessiner ou deviner. */
+/** Chacun ne reçoit que la page d'avant : la phrase à dessiner ou le dessin à décrire. */
 export function handsOf({ phase, sketch }: Game) {
-  if (!sketch) return undefined;
-  if (phase === 'sketch') return { [sketch.chain[sketch.turn]!]: sketch.turn ? sketch.drawings[sketch.turn - 1]! : sketch.phrase! };
-  if (phase === 'guess') return { [sketch.guesser]: sketch.drawings.at(-1)! };
-  return undefined;
+  if (!sketch || (phase !== 'sketch' && phase !== 'describe')) return undefined;
+  return { [sketch.chain[sketch.turn]!]: sketch.turn ? sketch.pages[sketch.turn - 1]! : sketch.phrase! };
 }
 
 export const palm: GameRules<Game, Settings> = { deal, advance, viewOf, handsOf, end };

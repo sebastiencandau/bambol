@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { valueOf } from '../cards';
-import { actorOf, advance, deal, deckOf, DRINK, type Game, handsOf, LOST, POUR, SKETCH_SECONDS, viewOf } from './palm';
+import { actorOf, advance, deal, deckOf, DESCRIBE_SECONDS, DRINK, type Game, handsOf, LOST, NOTHING, POUR, SKETCH_SECONDS, viewOf } from './palm';
 import { BLANK, encode } from './sketch';
 
 const people = (n: number) => Array.from({ length: n }, (_, i) => ({ id: `j${i}`, name: `Joueur ${i}` }));
@@ -118,7 +118,8 @@ describe('partie complète', () => {
 });
 
 describe('téléphone dessiné', () => {
-  const T = SKETCH_SECONDS * 1000;
+  const S = SKETCH_SECONDS * 1000;
+  const D = DESCRIBE_SECONDS * 1000;
   const drawing = encode([{ rgb: [80, 10, 10], size: 3, points: [[1, 2], [3, 4]] }]);
 
   it('à deux, le 6 garde sa règle classique', () => {
@@ -127,59 +128,61 @@ describe('téléphone dessiné', () => {
     expect(advance(game, { j0: 'j1' }, 0).total.j1).toBe(LOST);
   });
 
-  it('passe la phrase puis les dessins de main en main, en secret', () => {
-    let game = on(5, {}, 4);
-    expect(game.sketch).toMatchObject({ chain: ['j1', 'j2'], guesser: 'j3' });
+  it('finit toujours sur une phrase, et pas plus de six maillons', () => {
+    expect([3, 4, 5, 6, 7, 12].map(n => on(5, {}, n).sketch!.chain.length)).toEqual([2, 2, 4, 4, 6, 6]);
+    expect(on(5, {}, 5).sketch!.chain).toEqual(['j1', 'j2', 'j3', 'j4']);
+  });
+
+  it('alterne dessin et phrase, chacun ne voyant que la page d\'avant', () => {
+    let game = on(5, {}, 5);
     expect(advance(game, { j0: '   ' }, 0)).toBe(game);
     game = advance(game, { j0: 'Un chat qui pilote un avion' }, 0);
-    expect([game.phase, game.endsAt, actorOf(game)]).toEqual(['sketch', T, 'j1']);
-    expect(handsOf(game)).toEqual({ j1: 'Un chat qui pilote un avion' });
+    expect([game.phase, game.endsAt, actorOf(game), handsOf(game)]).toEqual(['sketch', S, 'j1', { j1: 'Un chat qui pilote un avion' }]);
     expect(JSON.stringify(viewOf(game))).not.toContain('avion');
 
-    // Un texte n'est pas un dessin : on attend encore.
-    expect(advance(game, { j1: 'avion' }, 10)).toBe(game);
+    expect(advance(game, { j1: 'avion' }, 10)).toBe(game); // un texte n'est pas un dessin
     game = advance(game, { j1: drawing }, 10);
-    expect([game.sketch!.turn, game.endsAt, handsOf(game)]).toEqual([1, 10 + T, { j2: drawing }]);
+    expect([game.phase, game.endsAt, handsOf(game)]).toEqual(['describe', 10 + D, { j2: drawing }]);
     expect(JSON.stringify(viewOf(game))).not.toContain(drawing);
 
-    // Le temps est écoulé : la feuille part blanche.
-    expect(advance(game, {}, 10 + T - 1)).toBe(game);
-    game = advance(game, {}, 10 + T);
-    expect([game.phase, actorOf(game), handsOf(game)]).toEqual(['guess', 'j3', { j3: BLANK }]);
+    // Le temps écoulé : la phrase part vide, le dessin part blanc.
+    expect(advance(game, {}, 10 + D - 1)).toBe(game);
+    game = advance(game, {}, 10 + D);
+    expect([game.phase, handsOf(game)]).toEqual(['sketch', { j3: NOTHING }]);
+    game = advance(game, {}, 10 + D + S);
+    expect([game.phase, actorOf(game), handsOf(game)]).toEqual(['describe', 'j4', { j4: BLANK }]);
 
-    game = advance(game, { j3: 'Un oiseau' }, 20);
+    game = advance(game, { j4: '  Un oiseau  ' }, 20);
     const view = viewOf(game);
-    expect([view.phase, view.sketch]).toEqual(['reveal', expect.objectContaining({ phrase: 'Un chat qui pilote un avion', drawings: [drawing, BLANK], guess: 'Un oiseau' })]);
-    expect(handsOf(game)).toBeUndefined();
-    return game;
+    expect([view.phase, actorOf(game), handsOf(game)]).toEqual(['reveal', 'j4', undefined]);
+    expect(view.sketch).toMatchObject({ phrase: 'Un chat qui pilote un avion', pages: [drawing, NOTHING, BLANK, 'Un oiseau'] });
   });
 
   const reveal = () => {
-    let game = on(5, {}, 4);
-    const steps: Record<string, string>[] = [{ j0: 'Une pizza' }, { j1: drawing }, { j2: drawing }, { j3: 'Une pizza' }];
+    let game = on(5, {}, 5);
+    const steps: Record<string, string>[] = [{ j0: 'Une pizza' }, { j1: drawing }, { j2: 'Un cercle' }, { j3: drawing }, { j4: 'Une pizza' }];
     for (const moves of steps) game = advance(game, moves, 0);
     return game;
   };
 
-  it('trouvé ou presque : le piocheur boit', () => {
-    const game = advance(reveal(), { j3: 'a' }, 0);
-    expect([game.phase, game.total, game.last?.found, game.sketch]).toEqual(['draw', { j0: LOST, j1: 0, j2: 0, j3: 0 }, true, undefined]);
+  it('ressemblant : le piocheur boit', () => {
+    const game = advance(reveal(), { j4: 'a' }, 0);
+    expect([game.phase, game.total, game.last?.found, game.sketch]).toEqual(['draw', { j0: LOST, j1: 0, j2: 0, j3: 0, j4: 0 }, true, undefined]);
   });
 
-  it('raté : tous les dessinateurs boivent', () => {
-    const game = advance(reveal(), { j3: 'b' }, 0);
-    expect([game.total, game.last?.found]).toEqual([{ j0: 0, j1: LOST, j2: LOST, j3: 0 }, false]);
+  it('raté : toute la chaîne boit, sauf celui qui conclut et juge', () => {
+    expect(advance(reveal(), { j3: 'b' }, 0).phase).toBe('reveal'); // seul le dernier juge
+    const game = advance(reveal(), { j4: 'b' }, 0);
+    expect([game.total, game.last?.found]).toEqual([{ j0: 0, j1: LOST, j2: LOST, j3: LOST, j4: 0 }, false]);
   });
 
-  it('limite la chaîne, et l\'hôte passe les absents', () => {
-    let game = on(5, {}, 12);
-    expect(game.sketch!.chain).toHaveLength(5);
-    expect(game.sketch!.guesser).toBe('j6');
+  it('l\'hôte passe les absents', () => {
+    let game = on(5, {}, 3);
     expect(advance(game, {}, 0, true).phase).toBe('draw'); // pas de phrase : la carte est passée
     game = advance(game, { j0: 'Un requin' }, 0);
-    for (let i = 0; i < 5; i++) game = advance(game, {}, 0, true);
-    expect(game.sketch!.drawings).toEqual(Array(5).fill(BLANK));
-    game = advance(advance(game, {}, 0, true), {}, 0, true);
+    for (let i = 0; i < 2; i++) game = advance(game, {}, 0, true);
+    expect(game.sketch!.pages).toEqual([BLANK, NOTHING]);
+    game = advance(game, {}, 0, true);
     expect([game.phase, game.total.j0]).toEqual(['draw', 0]);
   });
 });
